@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obiki - Démo Web</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+        
+        .font-game { font-family: 'Orbitron', monospace; }
+        .font-story { font-family: 'Crimson Text', serif; }
+        
+        .bg-gradient-obiki {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+        
+        .chat-message {
+            animation: fadeInUp 0.5s ease-out;
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .intimacy-bar {
+            transition: width 0.8s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-obiki min-h-screen text-white">
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="p-6 border-b border-white/10">
+            <div class="flex justify-between items-center">
+                <h1 class="text-3xl font-game tracking-wider">OBIKI</h1>
+                <div class="text-right">
+                    <div class="text-lg font-game">Léa</div>
+                    <div class="text-sm text-gray-400">Niveau 1</div>
+                </div>
+            </div>
+            
+            <!-- Intimacy Bar -->
+            <div class="mt-4">
+                <div class="flex justify-between text-xs text-gray-300 mb-2">
+                    <span>Intimité</span>
+                    <span id="intimacy-level">3/10</span>
+                </div>
+                <div class="bg-gray-700 h-2 rounded-full">
+                    <div id="intimacy-bar" class="bg-pink-500 h-2 rounded-full intimacy-bar" style="width: 30%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Chat Area -->
+        <main class="flex-1 p-4 overflow-y-auto">
+            <div id="chat-container" class="space-y-4 max-w-4xl mx-auto">
+                <!-- Messages will be added here -->
+            </div>
+        </main>
+
+        <!-- Input Area -->
+        <footer class="p-4 border-t border-white/10">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex items-center bg-white/10 rounded-2xl px-4 py-2">
+                    <input 
+                        type="text" 
+                        id="message-input"
+                        placeholder="Écrivez votre message..."
+                        class="flex-1 bg-transparent text-white font-story text-base py-2 outline-none placeholder-gray-400"
+                        maxlength="500"
+                    >
+                    <button 
+                        id="send-button"
+                        class="ml-2 p-2 rounded-full bg-pink-500 hover:bg-pink-600 transition-colors"
+                    >
+                        <span class="text-white text-lg">→</span>
+                    </button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        class ObikiDemo {
+            constructor() {
+                this.intimacyLevel = 3;
+                this.messages = [
+                    {
+                        sender: 'character',
+                        content: "Bonjour... Je ne m'attendais pas à avoir de la visite aujourd'hui. *regarde par la fenêtre* Paris est si beau quand il pleut, vous ne trouvez pas ?",
+                        emotionalTone: "curiosité mêlée de mélancolie"
+                    },
+                    {
+                        sender: 'character',
+                        content: "Je m'appelle Léa. *sourit timidement* J'étais en train de regarder ces vieilles photos... Elles me rappellent tellement de choses.",
+                        emotionalTone: "introspection nostalgique"
+                    }
+                ];
+                
+                this.responses = [
+                    "C'est intéressant que vous disiez ça... *regarde ses mains* Cela me rappelle quelque chose.",
+                    "Vous savez, peu de gens me posent ce genre de questions. *sourit doucement* Ça me touche.",
+                    "Il y a longtemps que personne ne m'avait écoutée ainsi... *pause* Merci.",
+                    "Vos mots résonnent en moi. Ils me rappellent un souvenir particulier...",
+                    "Parfois, j'ai l'impression que mes souvenirs sont plus réels que le présent. Vous comprenez ça ?",
+                    "Cette conversation me fait du bien. *regarde vers la fenêtre* J'avais oublié comme c'était agréable de parler vraiment avec quelqu'un."
+                ];
+                
+                this.init();
+            }
+            
+            init() {
+                this.renderMessages();
+                this.setupEventListeners();
+            }
+            
+            setupEventListeners() {
+                const input = document.getElementById('message-input');
+                const button = document.getElementById('send-button');
+                
+                button.addEventListener('click', () => this.sendMessage());
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendMessage();
+                });
+            }
+            
+            async sendMessage() {
+                const input = document.getElementById('message-input');
+                const message = input.value.trim();
+                
+                if (!message) return;
+                
+                // Add user message
+                this.messages.push({
+                    sender: 'player',
+                    content: message
+                });
+                
+                input.value = '';
+                this.renderMessages();
+                
+                // Show typing indicator
+                this.showTypingIndicator();
+                
+                try {
+                    // Call backend API for AI response
+                    const response = await fetch('http://localhost:3001/api/conversation/message', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            message: message,
+                            characterId: 'char_001_lea',
+                            gameState: {
+                                currentLevel: 1,
+                                intimacyLevel: this.intimacyLevel,
+                                unlockedMemories: ['mem_001_childhood_garden'],
+                                discoveredKeyPhrases: [],
+                                conversationHistory: this.messages
+                            },
+                            conversationHistory: this.messages.slice(-6)
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error('Erreur réseau');
+                    }
+                    
+                    const data = await response.json();
+                    
+                    // Remove typing indicator
+                    this.hideTypingIndicator();
+                    
+                    // Add AI response
+                    this.messages.push({
+                        sender: 'character',
+                        content: data.message.content,
+                        emotionalTone: data.message.emotionalTone,
+                        triggeredMemory: data.triggeredMemory
+                    });
+                    
+                    // Update intimacy level
+                    if (data.intimacyIncrease) {
+                        this.intimacyLevel = Math.min(this.intimacyLevel + data.intimacyIncrease, 10);
+                        this.updateIntimacyBar();
+                    }
+                    
+                    this.renderMessages();
+                    
+                } catch (error) {
+                    console.error('Erreur lors de l\'appel API:', error);
+                    
+                    // Fallback to local response
+                    this.hideTypingIndicator();
+                    const fallbackResponse = this.responses[Math.floor(Math.random() * this.responses.length)];
+                    this.messages.push({
+                        sender: 'character',
+                        content: `*Connexion instable* ${fallbackResponse}`,
+                        emotionalTone: 'apologetic'
+                    });
+                    
+                    this.intimacyLevel = Math.min(this.intimacyLevel + 0.2, 10);
+                    this.updateIntimacyBar();
+                    this.renderMessages();
+                }
+            }
+            
+            showTypingIndicator() {
+                const container = document.getElementById('chat-container');
+                const typingEl = document.createElement('div');
+                typingEl.id = 'typing-indicator';
+                typingEl.className = 'chat-message flex justify-start';
+                typingEl.innerHTML = `
+                    <div class="bg-white/10 border border-white/20 text-gray-100 p-4 rounded-2xl">
+                        <p class="font-story">Léa réfléchit...</p>
+                        <div class="flex space-x-1 mt-2">
+                            <div class="w-2 h-2 bg-pink-400 rounded-full animate-pulse"></div>
+                            <div class="w-2 h-2 bg-pink-400 rounded-full animate-pulse" style="animation-delay: 0.2s"></div>
+                            <div class="w-2 h-2 bg-pink-400 rounded-full animate-pulse" style="animation-delay: 0.4s"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(typingEl);
+                container.scrollTop = container.scrollHeight;
+            }
+            
+            hideTypingIndicator() {
+                const typingEl = document.getElementById('typing-indicator');
+                if (typingEl) {
+                    typingEl.remove();
+                }
+            }
+            
+            renderMessages() {
+                const container = document.getElementById('chat-container');
+                container.innerHTML = '';
+                
+                this.messages.forEach((message, index) => {
+                    const messageEl = document.createElement('div');
+                    messageEl.className = `chat-message ${message.sender === 'player' ? 'flex justify-end' : 'flex justify-start'}`;
+                    
+                    const bubbleClass = message.sender === 'player' 
+                        ? 'bg-pink-500 text-white' 
+                        : 'bg-white/10 border border-white/20 text-gray-100';
+                    
+                    messageEl.innerHTML = `
+                        <div class="max-w-[80%] p-4 rounded-2xl ${bubbleClass}">
+                            <p class="font-story leading-5">${message.content}</p>
+                            ${message.emotionalTone ? `<p class="text-xs text-gray-400 mt-2 italic">${message.emotionalTone}</p>` : ''}
+                            ${message.triggeredMemory ? `<p class="text-xs text-yellow-400 mt-1">💭 Souvenir évoqué</p>` : ''}
+                        </div>
+                    `;
+                    
+                    container.appendChild(messageEl);
+                });
+                
+                // Scroll to bottom
+                container.scrollTop = container.scrollHeight;
+            }
+            
+            updateIntimacyBar() {
+                const bar = document.getElementById('intimacy-bar');
+                const level = document.getElementById('intimacy-level');
+                
+                const percentage = (this.intimacyLevel / 10) * 100;
+                bar.style.width = `${percentage}%`;
+                level.textContent = `${Math.round(this.intimacyLevel)}/10`;
+            }
+        }
+        
+        // Initialize the demo when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ObikiDemo();
+        });
+    </script>
+</body>
+</html>

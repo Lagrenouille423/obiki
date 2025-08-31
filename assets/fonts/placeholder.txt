@@ -1,0 +1,13 @@
+# Polices à ajouter
+
+Téléchargez les polices suivantes et placez-les dans ce dossier :
+
+1. Orbitron-Regular.ttf
+   - Téléchargeable depuis Google Fonts : https://fonts.google.com/specimen/Orbitron
+
+2. CrimsonText-Regular.ttf
+   - Téléchargeable depuis Google Fonts : https://fonts.google.com/specimen/Crimson+Text
+
+Ces polices sont utilisées pour :
+- Orbitron : Titres et éléments UI du jeu
+- Crimson Text : Dialogues et contenus narratifs
